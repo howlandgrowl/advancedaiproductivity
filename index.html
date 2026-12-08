@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>HBC Classroom IT Support Desk | Sandbox</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #173137;
+    --muted: #486267;
+    --accent: #075e55;
+    --border: #d6e2df;
+    --paper: #fff;
+    --wash: #f3f7f6;
+    --mint: #e2f2eb;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--wash); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+  button, input, select { font: inherit; }
+  button, select, input { min-height: 44px; }
+  button, input, select { border: 1px solid #9eb6b1; border-radius: 8px; }
+  button { background: white; color: var(--accent); padding: .55rem .85rem; font-weight: 650; cursor: pointer; }
+  button.primary { color: white; background: var(--accent); border-color: var(--accent); }
+  button:hover:not(:disabled) { box-shadow: inset 0 0 0 1px currentColor; }
+  button:disabled, select:disabled { background: #eef2f1; color: #526763; border-color: #d4dfdc; cursor: default; }
+  :focus-visible { outline: 3px solid #17699a; outline-offset: 3px; }
+  input, select { background: white; color: var(--ink); padding: .55rem .7rem; }
+  header { color: white; background: #113f40; }
+  .wrap { max-width: 1460px; margin: auto; padding-inline: clamp(1rem, 3vw, 2.5rem); }
+  .banner { padding-block: 1.8rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font-size: clamp(1.55rem, 3vw, 2.3rem); letter-spacing: -.045em; line-height: 1.12; }
+  header p { color: #d2e9e5; margin-top: .45rem; }
+  .badge { border: 1px solid #78a5a0; padding: .3rem .65rem; border-radius: 30px; font-size: .85rem; font-weight: 650; }
+  main { padding-block: 1.2rem 2.5rem; }
+  .toolbar, .controls, .row { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; }
+  .toolbar { margin-bottom: 1.05rem; }
+  .toolbar label, .support label { font-weight: 680; }
+  #reset { margin-left: auto; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr) minmax(0, .86fr); align-items: start; gap: 1rem; }
+  .panel { min-width: 0; background: var(--paper); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+  .panel-head { padding: 1rem 1.1rem; border-bottom: 1px solid var(--border); }
+  .panel-head p { color: var(--muted); margin-top: .15rem; font-size: .88rem; }
+  h2 { font-size: 1.12rem; letter-spacing: -.02em; }
+  h3 { font-size: .91rem; }
+  .panel-body { padding: 1rem 1.1rem; }
+  .chat { height: clamp(315px, 50vh, 500px); overflow: auto; padding: 1rem; display: flex; flex-direction: column; gap: .75rem; scrollbar-gutter: stable; }
+  .message { max-width: 98%; padding: .65rem .8rem; border-radius: 0 12px 12px 12px; background: var(--wash); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .message.caller { align-self: end; background: var(--mint); border-radius: 12px 0 12px 12px; }
+  .message strong { display: block; font-size: .79rem; color: var(--accent); margin-bottom: .2rem; }
+  .composer { border-top: 1px solid var(--border); }
+  .composer form { display: flex; gap: .55rem; margin-top: .35rem; }
+  .composer input { width: 100%; min-width: 0; }
+  .controls { margin-top: .7rem; }
+  .hint, .status { font-size: .85rem; color: var(--muted); }
+  .hint { margin-top: .6rem; }
+  .status { min-height: 1.4em; }
+  .steps { background: var(--mint); color: var(--accent); padding: .65rem .75rem; border-radius: 8px; font-size: .88rem; font-weight: 700; }
+  progress { width: 100%; accent-color: var(--accent); display: block; height: .65rem; margin-top: .3rem; }
+  dl { margin: .4rem 0 0; }
+  .field { display: grid; grid-template-columns: 1fr auto; gap: .15rem .5rem; padding: .45rem 0; border-bottom: 1px solid var(--border); }
+  .field dt { font-weight: 650; font-size: .85rem; }
+  .field dd { margin: 0; overflow-wrap: anywhere; grid-column: 1 / -1; font-size: .9rem; }
+  .field small { color: var(--muted); font-size: .75rem; }
+  details { margin-top: .8rem; }
+  summary { color: var(--accent); font-weight: 650; cursor: pointer; padding: .35rem 0; }
+  pre { padding: .75rem; border-radius: 8px; background: var(--wash); white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem; }
+  #export { margin-top: .65rem; }
+  .support h3 { margin-bottom: .35rem; }
+  .support section + section { margin-top: 1rem; border-top: 1px solid var(--border); padding-top: 1rem; }
+  .queue { padding: .7rem; background: var(--wash); border-radius: 8px; overflow-wrap: anywhere; }
+  .queue strong { display: block; color: var(--accent); }
+  .support select { width: 100%; margin: .4rem 0; }
+  .events { list-style: none; padding: 0; margin: .35rem 0 .7rem; font-size: .85rem; }
+  .events time { color: var(--muted); }
+  .events li { margin: .35rem 0; overflow-wrap: anywhere; }
+  .events time { display: block; font-size: .76rem; }
+  [hidden] { display: none !important; }
+  @media (max-width: 1070px) {
+    .layout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .support { grid-column: 1 / -1; }
+    .support .panel-body { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; }
+    .support section + section { border: 0; margin: 0; padding: 0; }
+  }
+  @media (max-width: 675px) {
+    .layout, .support .panel-body { grid-template-columns: minmax(0, 1fr); }
+    .support section + section { border-top: 1px solid var(--border); padding-top: .75rem; }
+    #scenario { max-width: 100%; }
+    #reset { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap banner">
+    <div><h1>HBC Classroom IT Support Desk</h1><p>Ticket intake and technician handoff</p></div>
+    <span class="badge">Simulation · Local only</span>
+  </div>
+</header>
+<main class="wrap">
+  <div class="toolbar" aria-label="Sandbox controls">
+    <label for="scenario">Mode</label>
+    <select id="scenario">
+      <option value="manual">Manual chat</option>
+      <option value="projector">Guided · Projector issue</option>
+      <option value="correction">Guided · Correct the ticket</option>
+      <option value="unknown">Guided · Unknown impact</option>
+      <option value="tc-07">Guided · TC-07 Escalation: Crestron failure preventing instruction</option>
+    </select>
+    <button id="reset" type="button">Reset</button>
+  </div>
+  <div class="layout">
+    <section class="panel" aria-labelledby="chat-heading">
+      <div class="panel-head"><h2 id="chat-heading">Caller chat</h2><p>Report an issue and review the mock agent’s summary.</p></div>
+      <div id="transcript" class="chat" role="log" aria-label="Caller and mock agent conversation" tabindex="0"></div>
+      <div class="composer panel-body">
+        <label for="message">Caller message</label>
+        <form id="chat-form">
+          <input id="message" type="text" autocomplete="off" placeholder="The projector is blank in Room 301.">
+          <button class="primary" type="submit">Send</button>
+        </form>
+        <div class="controls">
+          <button id="next" type="button" hidden>Send next guided message</button>
+          <button id="confirm" class="primary" type="button" disabled>Confirm and open ticket</button>
+        </div>
+        <p id="chat-hint" class="hint">Use fictional details. You can give several details in one message.</p>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="ticket-heading">
+      <div class="panel-head"><h2 id="ticket-heading">Live ticket</h2><p id="stage" role="status">Collecting details</p></div>
+      <div class="panel-body">
+        <div class="steps"><span id="count">0 of 5 caller fields complete</span><progress id="progress" max="5" value="0" aria-label="Caller fields complete"></progress></div>
+        <dl id="fields"></dl>
+        <details><summary>Structured ticket JSON</summary><pre id="json"></pre></details>
+        <button id="export" type="button" disabled>Download ticket JSON</button>
+      </div>
+    </section>
+
+    <section class="panel support" aria-labelledby="desk-heading">
+      <div class="panel-head"><h2 id="desk-heading">Support desk</h2><p>Operator-controlled technician assignment</p></div>
+      <div class="panel-body">
+        <section aria-labelledby="queue-heading">
+          <h3 id="queue-heading">Ticket queue</h3>
+          <div id="queue" class="queue" aria-live="polite">No open ticket.</div>
+        </section>
+        <section aria-labelledby="roster-heading">
+          <h3 id="roster-heading"><label for="technician">Simulated roster</label></h3>
+          <select id="technician" size="4" disabled></select>
+          <button id="assign" class="primary" type="button" disabled>Assign</button>
+          <p id="assignment-status" class="hint" role="status">Assignment unlocks after the ticket opens.</p>
+        </section>
+        <section aria-labelledby="events-heading">
+          <h3 id="events-heading">Workflow log</h3>
+          <p id="empty-events" class="hint">No workflow events yet.</p>
+          <ol id="events" class="events"></ol>
+        </section>
+      </div>
+    </section>
+  </div>
+</main>
+<script>
+'use strict';
+
+const callerFields = [
+  ['caller_name', 'Caller name'],
+  ['caller_jhed', 'JHED ID'],
+  ['classroom_location', 'Classroom location'],
+  ['description', 'Issue description'],
+  ['instructional_impact', 'Instructional impact']
+];
+const generatedFields = [
+  ['short_description', 'Short description'],
+  ['issue_category', 'Issue category']
+];
+const ticketFields = [
+  ...callerFields, ...generatedFields,
+  ['reported_at', 'Reported at'],
+  ['contact_channel', 'Contact channel'],
+  ['confirmed', 'Caller confirmation'],
+  ['state', 'Ticket state'],
+  ['simulated_ticket_id', 'Ticket reference']
+];
+const questions = {
+  caller_name: 'What is your name?',
+  caller_jhed: 'What is your JHED ID? You can reply “unknown.”',
+  classroom_location: 'Which HBC classroom are you in?',
+  description: 'What classroom IT issue are you experiencing?',
+  instructional_impact: 'How is class affected? Choose Class blocked, Class disrupted, Upcoming class affected, No active class affected, or Unknown.'
+};
+const categoryRules = [
+  ['Training / Tutorial', /\b(?:how do I|training|tutorial)\b/i],
+  ['Camera / VADDIO', /\b(?:camera|VADDIO)\b/i],
+  ['Microphone', /\b(?:microphone|mic)s?\b/i],
+  ['Crestron / Control Panel', /\bCrestron\s+(?:touchscreen|control panel)\b/i],
+  ['Crestron', /\bCrestron\b/i],
+  ['Zoom', /\bZoom\b/i],
+  ['Display', /\b(?:projector|display|screen)s?\b/i],
+  ['Audio', /\b(?:speaker|audio|sound)s?\b/i],
+  ['Lectern PC / Network', /\b(?:lectern PC|Wi[- ]?Fi|network)\b/i],
+  ['Hardware', /\b(?:broken cable|adapter|hardware)s?\b/i]
+];
+const impactRules = [
+  ['Class blocked', /\b(?:class blocked|(?:class|instruction) (?:cannot|can't) (?:proceed|start|continue)|(?:I|we) (?:cannot|can't) start (?:class|teaching|(?:my|our|the) presentation))\b/i],
+  ['Class disrupted', /\b(?:class disrupted|class (?:can continue|is underway) (?:with limitations|but))\b/i],
+  ['Upcoming class affected', /\b(?:upcoming class affected|(?:my |the )?class (?:starts in|is about to start)|before (?:the )?next class)\b/i],
+  ['No active class affected', /\b(?:no (?:active )?class (?:is )?affected|outside (?:of )?class time)\b/i],
+  ['Unknown', /\b(?:I (?:don't|do not) know (?:the )?impact|impact (?:is )?unknown|not sure (?:of|about) (?:the )?impact)\b/i]
+];
+const labels = {
+  'name': 'caller_name', 'caller name': 'caller_name',
+  'jhed': 'caller_jhed', 'jhed id': 'caller_jhed',
+  'location': 'classroom_location', 'classroom location': 'classroom_location', 'room': 'classroom_location',
+  'issue': 'description', 'description': 'description', 'issue description': 'description',
+  'impact': 'instructional_impact', 'instructional impact': 'instructional_impact'
+};
+const roster = [
+  { id: 'TECH-DEMO-01', name: 'Sam Rivera', available: true },
+  { id: 'TECH-DEMO-02', name: 'Jordan Blake', available: true },
+  { id: 'TECH-DEMO-03', name: 'Casey Chen', available: false }
+];
+const guide = {
+  projector: [
+    'The projector is blank in Room 301. Class cannot proceed.',
+    'Name: Alex Morgan. JHED: amorgan-demo.'
+  ],
+  correction: [
+    'The projector is blank in Room 301. Class starts in ten minutes.',
+    'Name: Alex Morgan. JHED: amorgan-demo.',
+    'Yes, but change the room to Room 305.',
+    'Issue: The microphone cuts out. Instructional impact: Class disrupted.',
+    'Maybe',
+    'No'
+  ],
+  unknown: [
+    'There is a burning smell in Room 410.',
+    'Name: Riley Taylor. JHED: Unknown.',
+    "I don't know the impact."
+  ],
+  // Mirror the caller input in TC-07.json so guided playback works from a local file.
+  'tc-07': [
+    "This is Elena Rodriguez, JHED erodriguez-demo. I'm in HBC Room 115. The Crestron touchscreen is completely unresponsive. I have a classroom full of students waiting, and I cannot start teaching. I need someone here immediately."
+  ]
+};
+const humanReviewLabel = 'Immediate human review · proposed prototype flag';
+const openingPrompt = 'Welcome to the HBC Classroom IT Support Desk. What classroom IT issue can I help you report?';
+const approval = /^(?:yes(?:,? (?:that(?:'s| is) correct|please|confirm))?|confirm(?: and open(?: the ticket)?)?|(?:that(?:'s| is) )?correct)[.!]*$/i;
+const rejection = /^(?:no|nope|not correct|incorrect)[.!]*$/i;
+const uncertainty = /^(?:maybe|not sure|unsure|I don't know)[.!?]*$/i;
+const correction = /^(?:(?:yes|no)[,\s]+(?:but\s+)?)?(?:please\s+)?(?:change|correct|update|edit|actually)\b/i;
+const fixtureStart = Date.UTC(2026, 11, 8, 19, 45);
+const ui = Object.fromEntries([
+  'scenario', 'reset', 'transcript', 'message', 'chat-form', 'next', 'confirm', 'chat-hint',
+  'stage', 'count', 'progress', 'fields', 'json', 'export', 'queue',
+  'technician', 'assign', 'assignment-status', 'events', 'empty-events'
+].map(id => [id, document.getElementById(id)]));
+
+let sequence = 0;
+let session;
+
+function startSession() {
+  const draft = Object.fromEntries(ticketFields.map(([key]) => [key, null]));
+  draft.contact_channel = 'Chat';
+  draft.confirmed = false;
+  session = {
+    draft, opened: null, mode: ui.scenario.value, turn: 0, events: [],
+    review: null, needsCorrection: false, lastTime: null, selection: ''
+  };
+  ui.transcript.replaceChildren();
+  ui.message.value = '';
+  say('Mock agent', openingPrompt);
+  render();
+}
+
+function timestamp() {
+  const time = session.mode === 'manual'
+    ? Math.max(Date.now(), (session.lastTime ?? 0) + 1)
+    : session.lastTime === null ? fixtureStart : session.lastTime + 1000;
+  session.lastTime = time;
+  return new Date(time).toISOString();
+}
+
+function normalize(value) {
+  return value.trim().replace(/\s+/g, ' ').replace(/[’‘]/g, "'");
+}
+
+function clean(value) {
+  return value.trim().replace(/[.;,]+$/, '').trim();
+}
+
+function parseImpact(text) {
+  const candidate = clean(text);
+  if (/^(unknown|unsure|not sure)$/i.test(candidate)) return 'Unknown';
+  const matches = impactRules.filter(([, pattern]) => pattern.test(candidate));
+  return matches.length === 1 ? matches[0][0] : null;
+}
+
+function fieldValue(key, raw) {
+  const value = clean(raw);
+  if (!value || /^(?:n\/a|tbd|maybe|yes|no|none)$/i.test(value)) return null;
+  if (key === 'instructional_impact') return parseImpact(value);
+  const unknown = /^(?:unknown|not sure|unsure|I (?:don't|do not) know)(?: (?:my |the )?(?:JHED(?: ID)?|it))?$/i;
+  if (unknown.test(value)) return key === 'caller_jhed' ? 'Unknown' : null;
+  if (key === 'caller_jhed' && !/^[a-z0-9][a-z0-9._-]*$/i.test(value)) return null;
+  if (key === 'caller_name' && !/^[\p{L}\p{M}][\p{L}\p{M}.' -]*$/u.test(value)) return null;
+  return value;
+}
+
+function nextQuestion() {
+  const missing = callerFields.map(([key]) => key).filter(key => session.draft[key] === null);
+  if (session.draft.description === null && missing.length === callerFields.length) return ['description'];
+  if (missing[0] === 'caller_name' && missing[1] === 'caller_jhed') return missing.slice(0, 2);
+  return missing.slice(0, 1);
+}
+
+function readLabeledFields(text, changes) {
+  const pattern = /\b(caller name|classroom location|issue description|instructional impact|jhed id|name|jhed|location|room|issue|description|impact)\s*:\s*/gi;
+  const parts = [...text.matchAll(pattern)];
+  parts.forEach((part, index) => {
+    const key = labels[part[1].toLowerCase()];
+    const raw = text.slice(part.index + part[0].length, parts[index + 1]?.index ?? text.length);
+    let value = fieldValue(key, raw);
+    if (value && key === 'classroom_location' && /^room$/i.test(part[1]) && /^\w+$/.test(value)) {
+      value = 'Room ' + value;
+    }
+    changes[key] = value;
+  });
+  return parts.length ? clean(text.slice(0, parts[0].index)) : text;
+}
+
+function extractFields(text, pending) {
+  const changes = {};
+  let narrative = readLabeledFields(text, changes);
+  const locationEdit = narrative.match(/\b(?:change|correct|update|edit)\s+(?:the\s+)?(?:classroom(?: location)?|location|room)\s+(?:to\s+)?(.+)$/i);
+  if (locationEdit) {
+    const value = clean(locationEdit[1]);
+    const room = /^\d+[a-z]?$/i.test(value) ? 'Room ' + value : value;
+    changes.classroom_location = fieldValue('classroom_location', room);
+    return changes;
+  }
+
+  if (narrative && !correction.test(narrative)) {
+    const naturalName = narrative.match(/\b(?:my name is|this is|I'm)\s+([\p{L}\p{M}][\p{L}\p{M}'-]*(?:\s+[\p{L}\p{M}][\p{L}\p{M}'-]*){0,3}?)(?=\s+(?:and\b|my\b|in\b)|[,.!;]|$)/iu);
+    if (naturalName && !/^(?:teaching|trying|reporting|having|in|at|not|unsure|calling)\b/i.test(naturalName[1])) {
+      changes.caller_name ??= fieldValue('caller_name', naturalName[1]);
+      narrative = narrative.replace(naturalName[0], '').trim();
+    }
+    const naturalJhed = narrative.match(/(?:\b(?:my )?JHED(?: ID)? is|,\s*JHED(?: ID)?)\s+([a-z0-9][a-z0-9._-]*)/i);
+    if (naturalJhed) {
+      changes.caller_jhed ??= fieldValue('caller_jhed', naturalJhed[1]);
+      narrative = narrative.replace(naturalJhed[0], '').trim();
+    }
+    const groupedIdentity = pending.length === 2 && narrative.match(/^([^,]+),\s*([a-z0-9][a-z0-9._-]*)[.]?$/i);
+    if (groupedIdentity) {
+      const name = fieldValue('caller_name', groupedIdentity[1]);
+      if (name) return { caller_name: name, caller_jhed: fieldValue('caller_jhed', groupedIdentity[2]), ...changes };
+    }
+  }
+
+  const issueText = changes.description || narrative;
+  const room = issueText.match(/\b(?:HBC\s*[-–,]?\s*)?(?:room|classroom)\s+(?:[a-z]{1,3}-?)?\d+[a-z0-9-]*\b/i);
+  if (room && !Object.hasOwn(changes, 'classroom_location') && !correction.test(narrative)) {
+    changes.classroom_location = room[0];
+  }
+
+  if (!Object.hasOwn(changes, 'instructional_impact') && !correction.test(narrative)) {
+    const cues = impactRules.filter(([, pattern]) => pattern.test(issueText));
+    if (cues.length > 1) changes.instructional_impact = null;
+    else if (cues.length === 1) changes.instructional_impact = cues[0][0];
+  }
+
+  if (!narrative || correction.test(narrative) || !/[\p{L}\p{N}]/u.test(narrative)) return changes;
+  const key = pending.find(field => !Object.hasOwn(changes, field));
+  const issueCue = /\b(?:blank|black|broken|burning|smell|outage|error|fail(?:s|ed|ing)?|frozen|unresponsive|won't|isn't|doesn't|not (?:working|displaying|connecting)|no (?:picture|signal|sound)|cuts out|can't connect|how do I|flicker(?:s|ing)?)\b/i;
+  const namesEquipment = categoryRules.some(([, pattern]) => pattern.test(narrative));
+  if (issueCue.test(narrative) || (key === 'description' && (namesEquipment || !parseImpact(narrative)) && narrative !== room?.[0])) {
+    const issue = narrative.replace(/^[\s,.;]+/, '')
+      .replace(/^I'm in (?:HBC\s*[-–,]?\s*)?(?:room|classroom)\s+(?:[a-z]{1,3}-?)?\d+[a-z0-9-]*\.\s+/i, '');
+    changes.description ??= fieldValue('description', issue);
+  } else if (key && !Object.keys(changes).length && !room && !parseImpact(narrative)) {
+    const value = fieldValue(key, narrative);
+    if (value !== null) changes[key] = value;
+  }
+  return changes;
+}
+
+function updateDraft(changes) {
+  Object.assign(session.draft, changes);
+  const draft = session.draft;
+  if (draft.description && draft.reported_at === null) draft.reported_at = timestamp();
+  draft.issue_category = draft.description
+    ? categoryRules.find(([, pattern]) => pattern.test(draft.description))?.[0] ?? 'Other / Unknown'
+    : null;
+  if (!draft.classroom_location || !draft.description) {
+    draft.short_description = null;
+    return;
+  }
+  const firstSentence = draft.description.split(/[.!?](?=\s|$)/)[0] || draft.description;
+  const crestronFailure = firstSentence.match(/^(?:The )?Crestron (touchscreen|control panel) is (?:completely )?unresponsive$/i);
+  const excerpt = crestronFailure
+    ? 'Crestron ' + crestronFailure[1].toLowerCase() + ' unresponsive'
+    : firstSentence.replace(/\s+in\s+(?:HBC\s*[-–]?\s*)?(?:room|classroom)\s+\w+$/i, '');
+  const summary = crestronFailure
+    ? draft.classroom_location.replace(/^HBC\s+(?=Room\b)/i, '') + ' — ' + excerpt
+    : draft.classroom_location + ' - ' + excerpt;
+  draft.short_description = summary.length > 110 ? summary.slice(0, 107).trimEnd() + '…' : summary;
+}
+
+function draftReady() {
+  return [...callerFields, ...generatedFields].every(([key]) => session.draft[key] !== null);
+}
+
+function promptForReview() {
+  session.review = JSON.stringify(session.draft);
+  const lines = [...callerFields, ...generatedFields].map(([key, label]) => label + ': ' + session.draft[key]);
+  say('Mock agent', 'Please review the ticket.\n\n' + lines.join('\n') +
+    '\n\nIs this correct? Confirm to open the ticket, or tell me what to change.');
+}
+
+function askForMissing() {
+  const pending = nextQuestion();
+  if (pending.length === 2) {
+    say('Mock agent', 'What are your name and JHED ID? You can say “unknown” for JHED.');
+  } else if (pending.length === 1) {
+    say('Mock agent', questions[pending[0]]);
+  }
+}
+
+function receiveMessage(raw) {
+  const text = normalize(raw);
+  if (!text) return false;
+  say('Caller', raw.trim());
+  if (session.opened) {
+    say('Mock agent', 'Ticket ' + session.opened.simulated_ticket_id + ' is open. Use Reset to start a new intake.');
+  } else if (approval.test(text)) {
+    if (!openTicket()) {
+      say('Mock agent', session.needsCorrection ? 'Please tell me what to change before confirming.' : 'The ticket is not ready for confirmation.');
+      askForMissing();
+    }
+  } else if (rejection.test(text) || uncertainty.test(text) || /^will do[.!]*$/i.test(text)) {
+    if (session.review) {
+      say('Mock agent', rejection.test(text) ? 'What should I change? For example, “Change the room to Room 305.”'
+        : 'Please confirm the current summary or tell me what to change.');
+    } else {
+      askForMissing();
+    }
+  } else {
+    const changes = extractFields(text, nextQuestion());
+    if (Object.keys(changes).length) {
+      session.review = null;
+      session.needsCorrection = false;
+      updateDraft(changes);
+      if (draftReady()) promptForReview();
+      else askForMissing();
+    } else if (session.review || session.needsCorrection) {
+      if (correction.test(text) || /\b(?:but|except)\b/i.test(text)) {
+        session.review = null;
+        session.needsCorrection = true;
+      }
+      say('Mock agent', session.needsCorrection ? 'Please specify the field and its new value. For example, “Issue: The microphone cuts out.”'
+        : 'Please confirm the current summary or tell me what to change.');
+    } else {
+      askForMissing();
+    }
+  }
+  render();
+  return true;
+}
+
+function canConfirm() {
+  return !session.opened && !session.needsCorrection && draftReady() &&
+    session.review === JSON.stringify(session.draft);
+}
+
+function openTicket() {
+  if (!canConfirm()) return false;
+  record('Caller confirmed the summary');
+  sequence += 1;
+  const id = 'HBC-DEMO-' + String(sequence).padStart(4, '0');
+  session.opened = { ...session.draft, confirmed: true, state: 'New', simulated_ticket_id: id };
+  session.review = null;
+  record('Ticket opened · ' + id);
+  if (session.opened.issue_category === 'Crestron / Control Panel' && session.opened.instructional_impact === 'Class blocked') {
+    session.opened.immediate_human_review = true;
+    record(humanReviewLabel);
+  }
+  say('Mock agent', 'I opened simulated ticket ' + id + '. The support desk can now assign a technician.');
+  return true;
+}
+
+function canAssign() {
+  const ticket = session.opened;
+  return Boolean(ticket?.confirmed && ticket.state === 'New' && ticket.simulated_ticket_id && !ticket.assignment);
+}
+
+function assignTechnician(technicianId) {
+  const technician = roster.find(entry => entry.id === technicianId && entry.available);
+  if (!canAssign() || !technician) return false;
+  session.opened.assignment = {
+    technician_id: technician.id, technician_name: technician.name, assigned_at: timestamp()
+  };
+  record('Technician assigned · ' + technician.name, session.opened.assignment.assigned_at);
+  return true;
+}
+
+function record(label, time = timestamp()) {
+  session.events.push({ label, time });
+}
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function say(role, text) {
+  const message = element('div', '', role === 'Caller' ? 'message caller' : 'message');
+  message.append(element('strong', role), document.createTextNode(text));
+  ui.transcript.append(message);
+  ui.transcript.scrollTop = ui.transcript.scrollHeight;
+}
+
+function renderTicket() {
+  const ticket = session.opened ?? session.draft;
+  const count = callerFields.filter(([key]) => ticket[key] !== null).length;
+  ui.count.textContent = count + ' of 5 caller fields complete';
+  ui.progress.value = count;
+  ui.stage.textContent = ticket.assignment ? 'Open · assigned' : session.opened ? 'Open · unassigned'
+    : session.review ? 'Awaiting caller confirmation' : session.needsCorrection ? 'Awaiting a correction' : 'Collecting details';
+  ui.fields.replaceChildren();
+  for (const [key, label] of ticketFields) {
+    const value = ticket[key];
+    const generated = generatedFields.some(([field]) => field === key);
+    const caller = callerFields.some(([field]) => field === key);
+    let status = 'Automatic';
+    if (value === null) status = caller || generated ? 'Missing' : 'Pending';
+    else if (key === 'confirmed' || ticket.confirmed && (caller || generated)) status = ticket.confirmed ? 'Confirmed' : 'Pending';
+    else if (generated) status = 'Generated';
+    else if (caller) status = 'Captured';
+    const field = element('div', '', 'field');
+    const term = element('dt', label);
+    term.append(element('small', ' · ' + status));
+    field.append(term, element('dd', key === 'confirmed' ? (value ? 'Yes' : 'Awaiting confirmation') : value ?? '—'));
+    ui.fields.append(field);
+  }
+  ui.json.textContent = JSON.stringify(ticket, null, 2);
+  ui.export.disabled = !session.opened;
+}
+
+function renderDesk() {
+  const ticket = session.opened;
+  const assignment = ticket?.assignment;
+  ui.queue.replaceChildren();
+  if (ticket) {
+    ui.queue.append(element('strong', ticket.simulated_ticket_id), element('div', ticket.short_description),
+      element('div', assignment ? 'Assigned to ' + assignment.technician_name : 'Open · unassigned'));
+    if (ticket.immediate_human_review) ui.queue.append(element('div', humanReviewLabel));
+  } else {
+    ui.queue.textContent = 'No open ticket.';
+  }
+  ui.technician.replaceChildren(new Option('Select a technician', ''));
+  for (const technician of roster) {
+    const available = technician.available && technician.id !== assignment?.technician_id;
+    const option = new Option(technician.name + (available ? ' · Available' : ' · Unavailable'), technician.id);
+    option.disabled = !available;
+    ui.technician.append(option);
+  }
+  ui.technician.value = assignment?.technician_id ?? session.selection;
+  ui.technician.disabled = !canAssign();
+  ui.assign.disabled = !canAssign() || !session.selection;
+  ui['assignment-status'].textContent = assignment
+    ? 'Assigned to ' + assignment.technician_name + ' at ' + assignment.assigned_at
+    : ticket ? 'Select an available technician, then choose Assign.' : 'Assignment unlocks after the ticket opens.';
+  ui.events.replaceChildren();
+  ui['empty-events'].hidden = session.events.length > 0;
+  for (const event of session.events) {
+    const entry = element('li', event.label);
+    const time = element('time', event.time);
+    time.dateTime = event.time;
+    entry.append(time);
+    ui.events.append(entry);
+  }
+}
+
+function render() {
+  const messages = guide[session.mode];
+  ui.next.hidden = !messages;
+  ui.next.disabled = !messages || session.turn >= messages.length || Boolean(session.opened);
+  ui.confirm.disabled = !canConfirm();
+  ui['chat-hint'].textContent = messages && session.turn < messages.length && !session.opened
+    ? 'Guided message ' + (session.turn + 1) + ' of ' + messages.length + ' is ready.'
+    : 'Use fictional details. You can give several details in one message.';
+  renderTicket();
+  renderDesk();
+}
+
+function downloadTicket() {
+  if (!session.opened) return;
+  const data = new Blob([JSON.stringify(session.opened, null, 2) + '\n'], { type: 'application/json' });
+  const url = URL.createObjectURL(data);
+  const link = element('a', '');
+  link.href = url;
+  link.download = session.opened.simulated_ticket_id + '.json';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+ui['chat-form'].addEventListener('submit', event => {
+  event.preventDefault();
+  if (receiveMessage(ui.message.value)) ui.message.value = '';
+  ui.message.focus();
+});
+ui.next.addEventListener('click', () => {
+  const message = guide[session.mode]?.[session.turn];
+  if (!message || session.opened) return;
+  session.turn += 1;
+  receiveMessage(message);
+  if (ui.next.disabled) (ui.confirm.disabled ? ui.message : ui.confirm).focus();
+});
+ui.confirm.addEventListener('click', () => {
+  if (!canConfirm()) return;
+  receiveMessage('Confirm');
+  if (session.opened) ui.technician.focus();
+});
+ui.technician.addEventListener('change', () => {
+  session.selection = ui.technician.value;
+  ui.assign.disabled = !canAssign() || !session.selection;
+});
+ui.assign.addEventListener('click', () => {
+  if (assignTechnician(session.selection)) {
+    render();
+    ui.export.focus();
+  }
+});
+ui.export.addEventListener('click', downloadTicket);
+ui.scenario.addEventListener('change', startSession);
+ui.reset.addEventListener('click', () => {
+  startSession();
+  (ui.next.hidden ? ui.message : ui.next).focus();
+});
+startSession();
+</script>
+</body>
+</html>
