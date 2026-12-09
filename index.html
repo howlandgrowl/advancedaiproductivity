@@ -38,6 +38,24 @@
   .toolbar, .controls, .row { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; }
   .toolbar { margin-bottom: 1.05rem; }
   .toolbar label, .support label { font-weight: 680; }
+  .mode-select { position: relative; min-width: 0; max-width: 100%; }
+  .mode-select select { appearance: none; max-width: 100%; padding-right: 2.15rem; }
+  .mode-select::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    width: 6px;
+    height: 6px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-70%) rotate(45deg);
+    pointer-events: none;
+  }
+  @media (forced-colors: active) {
+    .mode-select select { appearance: auto; padding-right: .7rem; }
+    .mode-select::after { display: none; }
+  }
   #reset { margin-left: auto; }
   .layout { display: grid; grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr) minmax(0, .86fr); align-items: start; gap: 1rem; }
   .panel { min-width: 0; background: var(--paper); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
@@ -77,6 +95,62 @@
   .events time { color: var(--muted); }
   .events li { margin: .35rem 0; overflow-wrap: anywhere; }
   .events time { display: block; font-size: .76rem; }
+  .assignment-confetti {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .confetti-piece {
+    --fall: calc(100vh - var(--start-y) + 16px);
+    position: absolute;
+    top: var(--start-y);
+    left: var(--start-x);
+    width: 8px;
+    height: 12px;
+    border-radius: 2px;
+    background: var(--color);
+    animation: confetti-drop var(--duration) var(--delay) linear both;
+  }
+  .confetti-piece:last-child {
+    animation-name: confetti-finale;
+    animation-timing-function: ease-in-out;
+  }
+  @keyframes confetti-drop {
+    0% { transform: rotate(var(--rotation)); opacity: 0; }
+    10%, 93% { opacity: 1; }
+    25% {
+      transform: translate(calc(var(--drift) * .25 + var(--sway)), calc(var(--fall) * .25))
+        rotate(calc(var(--rotation) + 35deg));
+    }
+    55% {
+      transform: translate(calc(var(--drift) * .55 - var(--sway)), calc(var(--fall) * .55))
+        rotate(calc(var(--rotation) + 80deg));
+    }
+    80% {
+      transform: translate(calc(var(--drift) * .8 + var(--sway) * .5), calc(var(--fall) * .8))
+        rotate(calc(var(--rotation) + 125deg));
+    }
+    100% {
+      transform: translate(var(--drift), var(--fall)) rotate(calc(var(--rotation) + 165deg));
+      opacity: 0;
+    }
+  }
+  @keyframes confetti-finale {
+    0% { transform: translate(0, 0) rotate(var(--rotation)); opacity: 0; }
+    8%, 94% { opacity: 1; }
+    44% {
+      transform: translate(25vw, calc(var(--fall) * .44)) rotate(calc(var(--rotation) + 42deg));
+    }
+    100% {
+      transform: translate(-48vw, var(--fall)) rotate(calc(var(--rotation) + 115deg));
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .assignment-confetti { display: none; }
+  }
   [hidden] { display: none !important; }
   @media (max-width: 1070px) {
     .layout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -87,7 +161,6 @@
   @media (max-width: 675px) {
     .layout, .support .panel-body { grid-template-columns: minmax(0, 1fr); }
     .support section + section { border-top: 1px solid var(--border); padding-top: .75rem; }
-    #scenario { max-width: 100%; }
     #reset { margin-left: 0; }
   }
 </style>
@@ -102,13 +175,15 @@
 <main class="wrap">
   <div class="toolbar" aria-label="Sandbox controls">
     <label for="scenario">Mode</label>
-    <select id="scenario">
-      <option value="manual">Manual chat</option>
-      <option value="projector">Guided · Projector issue</option>
-      <option value="correction">Guided · Correct the ticket</option>
-      <option value="unknown">Guided · Unknown impact</option>
-      <option value="tc-07">Guided · TC-07 Escalation: Crestron failure preventing instruction</option>
-    </select>
+    <span class="mode-select">
+      <select id="scenario">
+        <option value="manual">Manual chat</option>
+        <option value="projector">Guided · Projector issue</option>
+        <option value="correction">Guided · Correct the ticket</option>
+        <option value="unknown">Guided · Unknown impact</option>
+        <option value="tc-07">Guided · TC-07 Escalation: Crestron failure preventing instruction</option>
+      </select>
+    </span>
     <button id="reset" type="button">Reset</button>
   </div>
   <div class="layout">
@@ -161,6 +236,7 @@
     </section>
   </div>
 </main>
+<div id="assignment-confetti" class="assignment-confetti" aria-hidden="true"></div>
 <script>
 'use strict';
 
@@ -186,8 +262,8 @@ const ticketFields = [
 const questions = {
   caller_name: 'What is your name?',
   caller_jhed: 'What is your JHED ID? You can reply “unknown.”',
-  classroom_location: 'Which HBC classroom are you in?',
-  description: 'What classroom IT issue are you experiencing?',
+  classroom_location: 'Which HBC classroom are you calling from?',
+  description: "What is the problem you're experiencing?",
   instructional_impact: 'How is class affected? Choose Class blocked, Class disrupted, Upcoming class affected, No active class affected, or Unknown.'
 };
 const categoryRules = [
@@ -199,12 +275,12 @@ const categoryRules = [
   ['Zoom', /\bZoom\b/i],
   ['Display', /\b(?:projector|display|screen)s?\b/i],
   ['Audio', /\b(?:speaker|audio|sound)s?\b/i],
-  ['Lectern PC / Network', /\b(?:lectern PC|Wi[- ]?Fi|network)\b/i],
+  ['Lectern PC / Network', /\b(?:(?:lectern|classroom) (?:PC|computer)|computer (?:won't|will not|doesn't) (?:turn on|start|boot)|Wi[- ]?Fi|network)\b/i],
   ['Hardware', /\b(?:broken cable|adapter|hardware)s?\b/i]
 ];
 const impactRules = [
-  ['Class blocked', /\b(?:class blocked|(?:class|instruction) (?:cannot|can't) (?:proceed|start|continue)|(?:I|we) (?:cannot|can't) start (?:class|teaching|(?:my|our|the) presentation))\b/i],
-  ['Class disrupted', /\b(?:class disrupted|class (?:can continue|is underway) (?:with limitations|but))\b/i],
+  ['Class blocked', /\b(?:class (?:is )?blocked|(?:class|instruction) (?:cannot|can't) (?:proceed|start|continue)|(?:I|we) (?:cannot|can't) start (?:class|teaching|(?:my|our|the) presentation))\b/i],
+  ['Class disrupted', /\b(?:class (?:is )?disrupted|class (?:can continue|is underway) (?:with limitations|but))\b/i],
   ['Upcoming class affected', /\b(?:upcoming class affected|(?:my |the )?class (?:starts in|is about to start)|before (?:the )?next class)\b/i],
   ['No active class affected', /\b(?:no (?:active )?class (?:is )?affected|outside (?:of )?class time)\b/i],
   ['Unknown', /\b(?:I (?:don't|do not) know (?:the )?impact|impact (?:is )?unknown|not sure (?:of|about) (?:the )?impact)\b/i]
@@ -245,7 +321,12 @@ const guide = {
   ]
 };
 const humanReviewLabel = 'Immediate human review · proposed prototype flag';
-const openingPrompt = 'Welcome to the HBC Classroom IT Support Desk. What classroom IT issue can I help you report?';
+const openingPrompt = [
+  'Welcome to the HBC Classroom IT Support Desk.',
+  'What is your name and JHED ID?',
+  questions.classroom_location,
+  questions.description
+].join('\n');
 const approval = /^(?:yes(?:,? (?:that(?:'s| is) correct|please|confirm))?|confirm(?: and open(?: the ticket)?)?|(?:that(?:'s| is) )?correct)[.!]*$/i;
 const rejection = /^(?:no|nope|not correct|incorrect)[.!]*$/i;
 const uncertainty = /^(?:maybe|not sure|unsure|I don't know)[.!?]*$/i;
@@ -254,7 +335,7 @@ const fixtureStart = Date.UTC(2026, 11, 8, 19, 45);
 const ui = Object.fromEntries([
   'scenario', 'reset', 'transcript', 'message', 'chat-form', 'next', 'confirm', 'chat-hint',
   'stage', 'count', 'progress', 'fields', 'json', 'export', 'queue',
-  'technician', 'assign', 'assignment-status', 'events', 'empty-events'
+  'technician', 'assign', 'assignment-status', 'events', 'empty-events', 'assignment-confetti'
 ].map(id => [id, document.getElementById(id)]));
 
 let sequence = 0;
@@ -269,6 +350,7 @@ function startSession() {
     review: null, needsCorrection: false, lastTime: null, selection: ''
   };
   ui.transcript.replaceChildren();
+  ui['assignment-confetti'].replaceChildren();
   ui.message.value = '';
   say('Mock agent', openingPrompt);
   render();
@@ -290,17 +372,21 @@ function clean(value) {
   return value.trim().replace(/[.;,]+$/, '').trim();
 }
 
-function parseImpact(text) {
+function parseImpact(text, allowBareUnknown = false) {
   const candidate = clean(text);
-  if (/^(unknown|unsure|not sure)$/i.test(candidate)) return 'Unknown';
-  const matches = impactRules.filter(([, pattern]) => pattern.test(candidate));
-  return matches.length === 1 ? matches[0][0] : null;
+  if (allowBareUnknown && /^(unknown|unsure|not sure)$/i.test(candidate)) return 'Unknown';
+  const matches = impactRules.filter(([, pattern]) => pattern.test(candidate)).map(([impact]) => impact);
+  if (matches.length === 0) return undefined;
+  if (matches.includes('Class blocked') && matches.includes('Upcoming class affected')) {
+    matches.splice(matches.indexOf('Upcoming class affected'), 1);
+  }
+  return matches.length === 1 ? matches[0] : null;
 }
 
 function fieldValue(key, raw) {
   const value = clean(raw);
   if (!value || /^(?:n\/a|tbd|maybe|yes|no|none)$/i.test(value)) return null;
-  if (key === 'instructional_impact') return parseImpact(value);
+  if (key === 'instructional_impact') return parseImpact(value, true) ?? null;
   const unknown = /^(?:unknown|not sure|unsure|I (?:don't|do not) know)(?: (?:my |the )?(?:JHED(?: ID)?|it))?$/i;
   if (unknown.test(value)) return key === 'caller_jhed' ? 'Unknown' : null;
   if (key === 'caller_jhed' && !/^[a-z0-9][a-z0-9._-]*$/i.test(value)) return null;
@@ -310,7 +396,6 @@ function fieldValue(key, raw) {
 
 function nextQuestion() {
   const missing = callerFields.map(([key]) => key).filter(key => session.draft[key] === null);
-  if (session.draft.description === null && missing.length === callerFields.length) return ['description'];
   if (missing[0] === 'caller_name' && missing[1] === 'caller_jhed') return missing.slice(0, 2);
   return missing.slice(0, 1);
 }
@@ -352,23 +437,27 @@ function extractFields(text, pending) {
       changes.caller_jhed ??= fieldValue('caller_jhed', naturalJhed[1]);
       narrative = narrative.replace(naturalJhed[0], '').trim();
     }
-    const groupedIdentity = pending.length === 2 && narrative.match(/^([^,]+),\s*([a-z0-9][a-z0-9._-]*)[.]?$/i);
+    const groupedIdentity = pending.length === 2 &&
+      narrative.match(/^([^,;.!?]+),\s*([a-z0-9][a-z0-9._-]*?)(?:\s*;\s*|\.(?:\s+|$)|$)/i);
     if (groupedIdentity) {
       const name = fieldValue('caller_name', groupedIdentity[1]);
-      if (name) return { caller_name: name, caller_jhed: fieldValue('caller_jhed', groupedIdentity[2]), ...changes };
+      if (name) {
+        changes.caller_name ??= name;
+        changes.caller_jhed ??= fieldValue('caller_jhed', groupedIdentity[2]);
+        narrative = narrative.slice(groupedIdentity[0].length).trim();
+      }
     }
   }
 
   const issueText = changes.description || narrative;
   const room = issueText.match(/\b(?:HBC\s*[-–,]?\s*)?(?:room|classroom)\s+(?:[a-z]{1,3}-?)?\d+[a-z0-9-]*\b/i);
   if (room && !Object.hasOwn(changes, 'classroom_location') && !correction.test(narrative)) {
-    changes.classroom_location = room[0];
+    changes.classroom_location = room[0].replace(/\b(?:room|classroom)\b/i, word => word[0].toUpperCase() + word.slice(1));
   }
 
   if (!Object.hasOwn(changes, 'instructional_impact') && !correction.test(narrative)) {
-    const cues = impactRules.filter(([, pattern]) => pattern.test(issueText));
-    if (cues.length > 1) changes.instructional_impact = null;
-    else if (cues.length === 1) changes.instructional_impact = cues[0][0];
+    const impact = parseImpact(issueText, pending.includes('instructional_impact'));
+    if (impact !== undefined) changes.instructional_impact = impact;
   }
 
   if (!narrative || correction.test(narrative) || !/[\p{L}\p{N}]/u.test(narrative)) return changes;
@@ -397,7 +486,8 @@ function updateDraft(changes) {
     draft.short_description = null;
     return;
   }
-  const firstSentence = draft.description.split(/[.!?](?=\s|$)/)[0] || draft.description;
+  const firstSentence = (draft.description.split(/[.!?](?=\s|$)/)[0] || draft.description)
+    .replace(/,?\s+(?:and|so)\s+(?=(?:(?:my|the|our) )?class\b).*/i, '');
   const crestronFailure = firstSentence.match(/^(?:The )?Crestron (touchscreen|control panel) is (?:completely )?unresponsive$/i);
   const excerpt = crestronFailure
     ? 'Crestron ' + crestronFailure[1].toLowerCase() + ' unresponsive'
@@ -514,6 +604,37 @@ function element(tag, text, className) {
   node.textContent = text;
   if (className) node.className = className;
   return node;
+}
+
+function dropAssignmentConfetti() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const colors = ['#138a78', '#3e86b8', '#e5ae36', '#d7657d', '#8063b1'];
+  const pieceCount = 120;
+  const mainDropMs = 3000;
+  const pieces = Array.from({ length: pieceCount }, (_, index) => {
+    const isLast = index === pieceCount - 1;
+    const delay = isLast ? mainDropMs : (index % 9) * 35;
+    const duration = isLast ? 3000 : mainDropMs - delay - (index * 31) % 100;
+    const startX = 6 + (index * 73) % 89;
+    const piece = element('span', '', 'confetti-piece');
+    piece.style.setProperty('--start-x', (isLast ? 50 : startX) + '%');
+    piece.style.setProperty('--start-y', isLast ? '-16px' : (-100 + (index * 13) % 136) + 'vh');
+    piece.style.setProperty('--color', colors[isLast ? 2 : index % colors.length]);
+    piece.style.setProperty('--delay', delay + 'ms');
+    piece.style.setProperty('--duration', duration + 'ms');
+    piece.style.setProperty('--rotation', (index * 47) % 360 + 'deg');
+    if (!isLast) {
+      const drift = ((index * 53) % 25 - 12) * 3;
+      piece.style.setProperty('--drift', Math.max(2 - startX, Math.min(97 - startX, drift)) + 'vw');
+      piece.style.setProperty('--sway', (index % 2 === 0 ? 12 : -12) + 'vw');
+    }
+    return piece;
+  });
+  ui['assignment-confetti'].replaceChildren(...pieces);
+  pieces.at(-1).addEventListener('animationend', () => {
+    for (const piece of pieces) piece.remove();
+  }, { once: true });
 }
 
 function say(role, text) {
@@ -635,6 +756,7 @@ ui.assign.addEventListener('click', () => {
   if (assignTechnician(session.selection)) {
     render();
     ui.export.focus();
+    dropAssignmentConfetti();
   }
 });
 ui.export.addEventListener('click', downloadTicket);
